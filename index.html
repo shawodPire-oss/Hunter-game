@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>Охота на Оленя - GLB Модели</title>
+    <title>Охота на Оленя - Полная версия</title>
     <style>
         html, body {
             margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%;
@@ -11,12 +11,10 @@
             background-color: #87CEEB;
         }
         #game-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
-        
         #vhs-overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;
             background: radial-gradient(circle, rgba(0,0,0,0) 30%, rgba(0,0,0,0.6) 100%);
         }
-
         #closet-view {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             pointer-events: none; z-index: 6; display: none;
@@ -27,26 +25,22 @@
             pointer-events: none; z-index: 6; display: none;
             background: linear-gradient(to right, #000 45%, transparent 45%, transparent 55%, #000 55%);
         }
-
         #stamina-container {
             position: absolute; top: 20px; left: 20px; width: 150px; height: 12px;
             background: rgba(255, 255, 255, 0.2); border: 2px solid rgba(0, 0, 0, 0.6); border-radius: 6px; z-index: 10; overflow: hidden;
         }
         #stamina-bar { width: 100%; height: 100%; background: #00ffaa; }
-        
         #joystick-zone {
             position: absolute; bottom: 40px; left: 40px; width: 120px; height: 120px;
             background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; z-index: 10;
         }
         #joystick-stick { position: absolute; top: 35px; left: 35px; width: 50px; height: 50px; background: rgba(255, 255, 255, 0.4); border-radius: 50%; }
-        
         #sprint-btn {
             position: absolute; bottom: 40px; right: 40px; width: 70px; height: 70px;
             background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%;
             color: white; font-family: sans-serif; font-size: 12px; font-weight: bold;
             display: flex; align-items: center; justify-content: center; z-index: 10;
         }
-
         #action-btn {
             position: absolute; bottom: 130px; right: 40px; width: 85px; height: 85px;
             background: rgba(230, 126, 34, 0.8); border: 3px solid #d35400; border-radius: 50%;
@@ -54,13 +48,11 @@
             display: none; align-items: center; justify-content: center; z-index: 11;
             text-align: center; box-shadow: 0 0 15px rgba(0,0,0,0.5);
         }
-
         #game-prompt {
             position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%);
             color: #ff3333; font-family: monospace; font-size: 22px; font-weight: bold;
             text-shadow: 2px 2px 5px #000; z-index: 9; display: none; pointer-events: none; text-align: center;
         }
-
         #monster-subtitles {
             position: absolute; bottom: 22%; left: 50%; transform: translateX(-50%);
             color: #ff0033; font-family: 'Courier New', monospace; font-size: 18px; font-style: italic;
@@ -132,29 +124,18 @@
         renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
         document.getElementById('game-container').appendChild(renderer.domElement);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); scene.add(ambientLight);
-        const sunLight = new THREE.DirectionalLight(0xffffff, 0.5); sunLight.position.set(10, 20, 10); scene.add(sunLight);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7); scene.add(ambientLight);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 0.6); sunLight.position.set(10, 20, 10); scene.add(sunLight);
 
         const flashlight = new THREE.SpotLight(0xfff5d7, 0, 25, Math.PI / 5, 0.5, 1);
         flashlight.position.set(0, 0, 0); camera.add(flashlight); camera.add(flashlight.target);
         flashlight.target.position.set(0, 0, -1); scene.add(camera);
 
-        const grassFloor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x228B22, roughness: 0.9 }));
+        const grassFloor = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: 0x2e5c1e, roughness: 0.9 }));
         grassFloor.rotation.x = -Math.PI / 2; scene.add(grassFloor);
 
-        const houseFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ color: 0x3a2212, roughness: 0.8 }));
-        houseFloor.rotation.x = -Math.PI / 2; houseFloor.position.set(0, 0.02, -8); scene.add(houseFloor);
-
-        const pillarGeo = new THREE.CylinderGeometry(0.15, 0.15, 4); const pillarMat = new THREE.MeshStandardMaterial({ color: 0x22150b });
-        for(let x of [-5.8, 5.8]) {
-            for(let z of [-13.8, -2.2]) {
-                const pillar = new THREE.Mesh(pillarGeo, pillarMat); pillar.position.set(x, 2, z); scene.add(pillar);
-            }
-        }
-                // --- ИНИЦИАЛИЗАЦИЯ ОБЪЕКТОВ И ЗАГРУЗКА GLB ---
-        
-        const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(2, 3.2, 1), new THREE.MeshStandardMaterial({ color: 0x2b1e14, roughness: 0.7 }));
-        wardrobe.position.set(-3, 1.6, -9); scene.add(wardrobe);
+        const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3, 1), new THREE.MeshStandardMaterial({ color: 0x2b1e14 }));
+        wardrobe.position.set(-3, 1.5, -9); scene.add(wardrobe);
 
         const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.8, 0.15), new THREE.MeshStandardMaterial({ color: 0x661111 }));
         door.position.set(0, 1.4, -4); scene.add(door);
@@ -164,43 +145,40 @@
         const keyBit = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.03), new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.8 }));
         keyBit.position.y = -0.12; keyGroup.add(keyRing, keyBit); keyGroup.position.set(5, 0.2, 1); scene.add(keyGroup);
 
-        // Переменные для хранения загруженных GLB моделей
-        let deerModel = new THREE.Group(); 
-        let monsterModel = new THREE.Group();
-
         const loader = new THREE.GLTFLoader();
+        let deerModel = null; let monsterModel = null;
 
-        // Загрузка модели оленя
-        loader.load('deer.glb', (gltf) => {
-            deerModel = gltf.scene;
-            deerModel.position.set(-4, 0, 3);
-            // Если модель будет слишком маленькой или большой, подкрути масштаб (scale) ниже:
-            deerModel.scale.set(1, 1, 1); 
-            scene.add(deerModel);
-        }, undefined, (error) => {
-            console.error('Ошибка загрузки deer.glb, создана заглушка', error);
-            // Создаем простой куб-заглушку, если файл не найден
-            deerModel = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(1, 1.5, 1), new THREE.MeshStandardMaterial({color: 0x8B4513})));
-            deerModel.position.set(-4, 0.75, 3); scene.add(deerModel);
+        loader.load('Deer.glb', (gltf) => {
+            deerModel = gltf.scene; deerModel.position.set(-4, 0, 2); deerModel.scale.set(1.3, 1.3, 1.3); scene.add(deerModel);
         });
 
-        // Загрузка модели монстра
         loader.load('monster.glb', (gltf) => {
-            monsterModel = gltf.scene;
-            monsterModel.position.set(0, -10, -25); // Пока прячем под землю
-            monsterModel.scale.set(1.2, 1.2, 1.2);
-            scene.add(monsterModel);
-        }, undefined, (error) => {
-            console.error('Ошибка загрузки monster.glb, создана заглушка', error);
-            monsterModel = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(1, 2.5, 1), new THREE.MeshStandardMaterial({color: 0x111111})));
-            monsterModel.position.set(0, -10, -25); scene.add(monsterModel);
+            monsterModel = gltf.scene; monsterModel.position.set(0, -20, -30); monsterModel.scale.set(1.5, 1.5, 1.5); scene.add(monsterModel);
         });
 
-        // СОСТОЯНИЕ ИГРЫ
+        loader.load('Christmas Cabin.glb', (gltf) => {
+            const cabin = gltf.scene; cabin.position.set(0, 0, -10); cabin.scale.set(1, 1, 1); scene.add(cabin);
+        });
+
+        loader.load('Fantasy Inn.glb', (gltf) => {
+            const inn = gltf.scene; inn.position.set(15, 0, -15); inn.scale.set(1, 1, 1); scene.add(inn);
+        });
+
+        loader.load('Pine tree.glb', (gltf) => {
+            const treePositions = [
+                {x: -12, z: -5}, {x: -18, z: -15}, {x: -8, z: -25},
+                {x: 10, z: -5}, {x: 22, z: -8}, {x: 8, z: 12},
+                {x: -15, z: 10}, {x: -5, z: 18}, {x: 18, z: 5}
+            ];
+            treePositions.forEach(pos => {
+                const treeClone = gltf.scene.clone(); treeClone.position.set(pos.x, 0, pos.z); treeClone.scale.set(1.5, 1.5, 1.5); scene.add(treeClone);
+            });
+        });
+                // СОСТОЯНИЕ ИГРЫ
         let deerAlive = true;
         let hasKey = false; let doorOpened = false; let inCloset = false;
         let currentTarget = null; let monsterActive = false;
-        let monsterSpeed = 0.025;
+        let monsterSpeed = 0.026;
 
         const monsterPhrases = [
             "Зачем ты пролил кровь в моих лесах?...",
@@ -239,27 +217,29 @@
             if (currentTarget === 'deer') {
                 deerAlive = false;
                 gunShotSound.play().catch(() => {});
-                scene.remove(deerModel);
+                if (deerModel) scene.remove(deerModel);
                 actionBtn.style.display = 'none';
-                showPrompt("ТЫ УБИЛ ОЛЕНЯ... ЧТО-ТО ПРОБУДИЛОСЬ", 3000);
+                showPrompt("ТЫ УБИЛ ОЛЕНЯ... КТО-ТО ПРОБУДИЛСЯ", 3000);
 
                 setTimeout(() => {
                     scene.background = new THREE.Color(0x010105);
                     scene.fog = new THREE.FogExp2(0x010105, 0.06);
-                    ambientLight.color.setHex(0x111122); ambientLight.intensity = 0.3;
+                    ambientLight.color.setHex(0x111122); ambientLight.intensity = 0.2;
                     sunLight.intensity = 0;
-                    flashlight.intensity = 1.6;
+                    flashlight.intensity = 1.8;
                     
                     playScaryMusic();
                     
-                    monsterModel.position.set(0, 0, -22); // Спавним монстра на землю
-                    monsterActive = true;
-                    startMonsterWhispering();
+                    if (monsterModel) {
+                        monsterModel.position.set(0, 0, -25);
+                        monsterActive = true;
+                        startMonsterWhispering();
+                    }
                 }, 1500);
             }
             else if (currentTarget === 'closet') {
                 inCloset = true; actionBtn.innerText = "ВЫЙТИ";
-                actionBtn.style.background = "rgba(192, 57, 43, 0.8)"; actionBtn.style.borderColor = "#c0392b";
+                actionBtn.style.background = "rgba(192, 57, 43, 0.8)";
                 camera.position.set(-3, 1.6, -8.8); yaw = 0; pitch = 0;
                 closetView.style.display = 'block'; closetShadow.style.display = 'block';
                 zone.style.display = 'none'; sprintBtn.style.display = 'none';
@@ -348,9 +328,9 @@
                 monsterModel.position.addScaledVector(dir, monsterSpeed);
 
                 const distToPlayer = monsterModel.position.distanceTo(new THREE.Vector3(camera.position.x, 0, camera.position.z));
-                if (distToPlayer < 1.3 && !inCloset) {
+                if (distToPlayer < 1.4 && !inCloset) {
                     monsterActive = false;
-                    alert("Лесное существо поймало тебя...");
+                    alert("Лесное существо настигло тебя...");
                     location.reload();
                 }
             }
@@ -369,9 +349,7 @@
                     camera.position.addScaledVector(forward, moveForward * currentSpeed);
                     camera.position.addScaledVector(right, moveRight * currentSpeed);
 
-                    let currentSurface = 'grass';
-                    if (camera.position.x >= -6 && camera.position.x <= 6 && camera.position.z >= -14 && camera.position.z <= -2) { currentSurface = 'wood'; }
-                    playFootstep(currentSurface, isSprinting && stamina > 0);
+                    playFootstep('grass', isSprinting && stamina > 0);
 
                     let currentBobSpeed = isSprinting && stamina > 0 ? 0.22 : 0.12;
                     let currentBobAmount = isSprinting && stamina > 0 ? 0.08 : 0.04;
@@ -383,12 +361,12 @@
                 const distToWardrobe = camera.position.distanceTo(new THREE.Vector3(-3, 1.6, -8.2));
                 const distToKey = camera.position.distanceTo(keyGroup.position);
                 const distToDoor = camera.position.distanceTo(new THREE.Vector3(0, 1.4, -4));
-                const distToDeer = deerModel ? camera.position.distanceTo(deerModel.position) : 999;
+                const distToDeer = (deerModel && deerAlive) ? camera.position.distanceTo(deerModel.position) : 999;
 
                 currentTarget = null; actionBtn.style.display = 'none';
 
-                if (distToDeer < 4.0 && deerAlive) {
-                    currentTarget = 'deer'; actionBtn.innerText = "УБИТЬ ОЛЕНЯ";
+                if (distToDeer < 4.5 && deerAlive) {
+                    currentTarget = 'deer'; actionBtn.innerText = "ВЫСТРЕЛИТЬ";
                     actionBtn.style.background = "rgba(192, 57, 43, 0.9)"; actionBtn.style.display = 'flex';
                 } else if (distToWardrobe < 1.8) {
                     currentTarget = 'closet'; actionBtn.innerText = "ЗАЛЕЗТЬ";
