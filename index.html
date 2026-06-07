@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Охота на Оленя - GLB Модели</title>
+    <style>
+        html, body {
+            margin: 0; padding: 0; overflow: hidden; width: 100%; height: 100%;
+            user-select: none; -webkit-user-select: none; touch-action: none;
+            background-color: #87CEEB;
+        }
+        #game-container { width: 100%; height: 100%; position: absolute; top: 0; left: 0; }
+        
+        #vhs-overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5;
+            background: radial-gradient(circle, rgba(0,0,0,0) 30%, rgba(0,0,0,0.6) 100%);
+        }
+
+        #closet-view {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 6; display: none;
+            background: linear-gradient(to bottom, #000 42%, transparent 42%, transparent 58%, #000 58%);
+        }
+        #closet-shadow {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 6; display: none;
+            background: linear-gradient(to right, #000 45%, transparent 45%, transparent 55%, #000 55%);
+        }
+
+        #stamina-container {
+            position: absolute; top: 20px; left: 20px; width: 150px; height: 12px;
+            background: rgba(255, 255, 255, 0.2); border: 2px solid rgba(0, 0, 0, 0.6); border-radius: 6px; z-index: 10; overflow: hidden;
+        }
+        #stamina-bar { width: 100%; height: 100%; background: #00ffaa; }
+        
+        #joystick-zone {
+            position: absolute; bottom: 40px; left: 40px; width: 120px; height: 120px;
+            background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; z-index: 10;
+        }
+        #joystick-stick { position: absolute; top: 35px; left: 35px; width: 50px; height: 50px; background: rgba(255, 255, 255, 0.4); border-radius: 50%; }
+        
+        #sprint-btn {
+            position: absolute; bottom: 40px; right: 40px; width: 70px; height: 70px;
+            background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%;
+            color: white; font-family: sans-serif; font-size: 12px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center; z-index: 10;
+        }
+
+        #action-btn {
+            position: absolute; bottom: 130px; right: 40px; width: 85px; height: 85px;
+            background: rgba(230, 126, 34, 0.8); border: 3px solid #d35400; border-radius: 50%;
+            color: white; font-family: sans-serif; font-size: 12px; font-weight: bold;
+            display: none; align-items: center; justify-content: center; z-index: 11;
+            text-align: center; box-shadow: 0 0 15px rgba(0,0,0,0.5);
+        }
+
+        #game-prompt {
+            position: absolute; top: 25%; left: 50%; transform: translate(-50%, -50%);
+            color: #ff3333; font-family: monospace; font-size: 22px; font-weight: bold;
+            text-shadow: 2px 2px 5px #000; z-index: 9; display: none; pointer-events: none; text-align: center;
+        }
+
+        #monster-subtitles {
+            position: absolute; bottom: 22%; left: 50%; transform: translateX(-50%);
+            color: #ff0033; font-family: 'Courier New', monospace; font-size: 18px; font-style: italic;
+            text-shadow: 0 0 8px rgba(255,0,0,0.6), 2px 2px 2px #000; z-index: 9; 
+            display: none; pointer-events: none; text-align: center; width: 80%;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+    <div id="vhs-overlay"></div>
+    <div id="closet-view"></div>
+    <div id="closet-shadow"></div>
+    
+    <div id="stamina-container"><div id="stamina-bar"></div></div>
+    <div id="joystick-zone"><div id="joystick-stick"></div></div>
+    <div id="sprint-btn">БЕГ</div>
+    <div id="action-btn">ДЕЙСТВИЕ</div>
+    <div id="game-prompt">УВЕДОМЛЕНИЕ</div>
+    <div id="monster-subtitles">...</div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+
+    <script>
+        const grassStepSound = new Audio('https://actions.google.com/sounds/v1/foley/footsteps_grass.ogg');
+        const woodStepSound = new Audio('https://actions.google.com/sounds/v1/foley/footsteps_wood_plank.ogg');
+        const gunShotSound = new Audio('https://actions.google.com/sounds/v1/impacts/whip_crack.ogg');
+        
+        let audioCtx = null;
+        function playScaryMusic() {
+            if (audioCtx) return;
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            let oscillator = audioCtx.createOscillator();
+            let gainNode = audioCtx.createGain();
+            oscillator.type = 'sawtooth';
+            oscillator.frequency.setValueAtTime(55, audioCtx.currentTime);
+            let filter = audioCtx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(150, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            oscillator.connect(filter); filter.connect(gainNode); gainNode.connect(audioCtx.destination);
+            oscillator.start();
+        }
+
+        grassStepSound.volume = 0.3; woodStepSound.volume = 0.4; gunShotSound.volume = 0.7;
+        let lastStepTime = 0;
+
+        function playFootstep(surface, isSprinting) {
+            const now = Date.now();
+            const stepInterval = isSprinting ? 320 : 550; 
+            if (now - lastStepTime > stepInterval) {
+                if (surface === 'wood') { woodStepSound.currentTime = 0; woodStepSound.play().catch(() => {}); } 
+                else { grassStepSound.currentTime = 0; grassStepSound.play().catch(() => {}); }
+                lastStepTime = now;
+            }
+        }
+
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB); 
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 1.6, 5);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: false });
+        const pixelScale = 2.5; 
+        renderer.setSize(window.innerWidth / pixelScale, window.innerHeight / pixelScale, false);
+        renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
+        document.getElementById('game-container').appendChild(renderer.domElement);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6); scene.add(ambientLight);
+        const sunLight = new THREE.DirectionalLight(0xffffff, 0.5); sunLight.position.set(10, 20, 10); scene.add(sunLight);
+
+        const flashlight = new THREE.SpotLight(0xfff5d7, 0, 25, Math.PI / 5, 0.5, 1);
+        flashlight.position.set(0, 0, 0); camera.add(flashlight); camera.add(flashlight.target);
+        flashlight.target.position.set(0, 0, -1); scene.add(camera);
+
+        const grassFloor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x228B22, roughness: 0.9 }));
+        grassFloor.rotation.x = -Math.PI / 2; scene.add(grassFloor);
+
+        const houseFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 12), new THREE.MeshStandardMaterial({ color: 0x3a2212, roughness: 0.8 }));
+        houseFloor.rotation.x = -Math.PI / 2; houseFloor.position.set(0, 0.02, -8); scene.add(houseFloor);
+
+        const pillarGeo = new THREE.CylinderGeometry(0.15, 0.15, 4); const pillarMat = new THREE.MeshStandardMaterial({ color: 0x22150b });
+        for(let x of [-5.8, 5.8]) {
+            for(let z of [-13.8, -2.2]) {
+                const pillar = new THREE.Mesh(pillarGeo, pillarMat); pillar.position.set(x, 2, z); scene.add(pillar);
+            }
+        }
+                // --- ИНИЦИАЛИЗАЦИЯ ОБЪЕКТОВ И ЗАГРУЗКА GLB ---
+        
+        const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(2, 3.2, 1), new THREE.MeshStandardMaterial({ color: 0x2b1e14, roughness: 0.7 }));
+        wardrobe.position.set(-3, 1.6, -9); scene.add(wardrobe);
+
+        const door = new THREE.Mesh(new THREE.BoxGeometry(1.6, 2.8, 0.15), new THREE.MeshStandardMaterial({ color: 0x661111 }));
+        door.position.set(0, 1.4, -4); scene.add(door);
+
+        const keyGroup = new THREE.Group();
+        const keyRing = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.8 }));
+        const keyBit = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.2, 0.03), new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.8 }));
+        keyBit.position.y = -0.12; keyGroup.add(keyRing, keyBit); keyGroup.position.set(5, 0.2, 1); scene.add(keyGroup);
+
+        // Переменные для хранения загруженных GLB моделей
+        let deerModel = new THREE.Group(); 
+        let monsterModel = new THREE.Group();
+
+        const loader = new THREE.GLTFLoader();
+
+        // Загрузка модели оленя
+        loader.load('deer.glb', (gltf) => {
+            deerModel = gltf.scene;
+            deerModel.position.set(-4, 0, 3);
+            // Если модель будет слишком маленькой или большой, подкрути масштаб (scale) ниже:
+            deerModel.scale.set(1, 1, 1); 
+            scene.add(deerModel);
+        }, undefined, (error) => {
+            console.error('Ошибка загрузки deer.glb, создана заглушка', error);
+            // Создаем простой куб-заглушку, если файл не найден
+            deerModel = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(1, 1.5, 1), new THREE.MeshStandardMaterial({color: 0x8B4513})));
+            deerModel.position.set(-4, 0.75, 3); scene.add(deerModel);
+        });
+
+        // Загрузка модели монстра
+        loader.load('monster.glb', (gltf) => {
+            monsterModel = gltf.scene;
+            monsterModel.position.set(0, -10, -25); // Пока прячем под землю
+            monsterModel.scale.set(1.2, 1.2, 1.2);
+            scene.add(monsterModel);
+        }, undefined, (error) => {
+            console.error('Ошибка загрузки monster.glb, создана заглушка', error);
+            monsterModel = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(1, 2.5, 1), new THREE.MeshStandardMaterial({color: 0x111111})));
+            monsterModel.position.set(0, -10, -25); scene.add(monsterModel);
+        });
+
+        // СОСТОЯНИЕ ИГРЫ
+        let deerAlive = true;
+        let hasKey = false; let doorOpened = false; let inCloset = false;
+        let currentTarget = null; let monsterActive = false;
+        let monsterSpeed = 0.025;
+
+        const monsterPhrases = [
+            "Зачем ты пролил кровь в моих лесах?...",
+            "Я слышу, как бьётся твоё испуганное сердце.",
+            "От меня не спрятаться в деревянной коробке...",
+            "Ты станешь следующей добычей.",
+            "Лес требует расплаты...",
+            "Обернись..."
+        ];
+
+        let moveForward = 0, moveRight = 0, yaw = 0, pitch = 0; 
+        let baseSpeed = 0.06, currentSpeed = baseSpeed, stamina = 100, isSprinting = false, bobTimer = 0;
+        let joystickTouchId = null, lookTouchId = null, lookStartX = 0, lookStartY = 0;
+
+        const stick = document.getElementById('joystick-stick');
+        const zone = document.getElementById('joystick-zone');
+        const sprintBtn = document.getElementById('sprint-btn');
+        const actionBtn = document.getElementById('action-btn');
+        const staminaBar = document.getElementById('stamina-bar');
+        const gamePrompt = document.getElementById('game-prompt');
+        const monsterSubs = document.getElementById('monster-subtitles');
+        const closetView = document.getElementById('closet-view');
+        const closetShadow = document.getElementById('closet-shadow');
+        
+        const zoneRect = zone.getBoundingClientRect();
+        const centerX = zoneRect.left + 60; const centerY = zoneRect.top + 60;
+
+        actionBtn.addEventListener('touchstart', () => {
+            if (inCloset) {
+                inCloset = false; camera.position.set(-3, 1.6, -7.2);
+                closetView.style.display = 'none'; closetShadow.style.display = 'none';
+                zone.style.display = 'block'; sprintBtn.style.display = 'block'; actionBtn.style.display = 'none';
+                return;
+            }
+
+            if (currentTarget === 'deer') {
+                deerAlive = false;
+                gunShotSound.play().catch(() => {});
+                scene.remove(deerModel);
+                actionBtn.style.display = 'none';
+                showPrompt("ТЫ УБИЛ ОЛЕНЯ... ЧТО-ТО ПРОБУДИЛОСЬ", 3000);
+
+                setTimeout(() => {
+                    scene.background = new THREE.Color(0x010105);
+                    scene.fog = new THREE.FogExp2(0x010105, 0.06);
+                    ambientLight.color.setHex(0x111122); ambientLight.intensity = 0.3;
+                    sunLight.intensity = 0;
+                    flashlight.intensity = 1.6;
+                    
+                    playScaryMusic();
+                    
+                    monsterModel.position.set(0, 0, -22); // Спавним монстра на землю
+                    monsterActive = true;
+                    startMonsterWhispering();
+                }, 1500);
+            }
+            else if (currentTarget === 'closet') {
+                inCloset = true; actionBtn.innerText = "ВЫЙТИ";
+                actionBtn.style.background = "rgba(192, 57, 43, 0.8)"; actionBtn.style.borderColor = "#c0392b";
+                camera.position.set(-3, 1.6, -8.8); yaw = 0; pitch = 0;
+                closetView.style.display = 'block'; closetShadow.style.display = 'block';
+                zone.style.display = 'none'; sprintBtn.style.display = 'none';
+            } 
+            else if (currentTarget === 'key') {
+                hasKey = true; scene.remove(keyGroup);
+                showPrompt("КЛЮЧ ПОДОБРАН", 2000); actionBtn.style.display = 'none';
+            } 
+            else if (currentTarget === 'door') {
+                if (hasKey) {
+                    doorOpened = true; scene.remove(door);
+                    showPrompt("ДВЕРЬ ОТКРЫТА! ТЫ СПАССЯ!", 5000); actionBtn.style.display = 'none';
+                    monsterActive = false;
+                } else { showPrompt("НУЖЕН КЛЮЧ!", 2000); }
+            }
+        });
+
+        function startMonsterWhispering() {
+            if (!monsterActive) return;
+            setInterval(() => {
+                if (monsterActive && !inCloset) {
+                    const randomPhrase = monsterPhrases[Math.floor(Math.random() * monsterPhrases.length)];
+                    monsterSubs.innerText = randomPhrase; monsterSubs.style.display = 'block';
+                    setTimeout(() => { monsterSubs.style.display = 'none'; }, 3500);
+                }
+            }, 7000);
+        }
+
+        function showPrompt(text, duration) {
+            gamePrompt.innerText = text; gamePrompt.style.display = 'block';
+            setTimeout(() => { gamePrompt.style.display = 'none'; }, duration);
+        }
+
+        sprintBtn.addEventListener('touchstart', () => { if(!inCloset) isSprinting = true; });
+        sprintBtn.addEventListener('touchend', () => { isSprinting = false; });
+
+        window.addEventListener('touchstart', (e) => {
+            if (inCloset) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i]; if (touch.target === sprintBtn || touch.target === actionBtn) continue;
+                if (touch.clientX < window.innerWidth / 2 && joystickTouchId === null) {
+                    joystickTouchId = touch.identifier; updateJoystick(touch.clientX, touch.clientY);
+                } else if (touch.clientX >= window.innerWidth / 2 && lookTouchId === null) {
+                    lookTouchId = touch.identifier; lookStartX = touch.clientX; lookStartY = touch.clientY;
+                }
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (inCloset) return;
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === joystickTouchId) { updateJoystick(touch.clientX, touch.clientY); } 
+                else if (touch.identifier === lookTouchId) {
+                    yaw -= (touch.clientX - lookStartX) * 0.005; pitch -= (touch.clientY - lookStartY) * 0.005;
+                    pitch = Math.max(-Math.PI / 2.5, Math.min(Math.PI / 2.5, pitch));
+                    lookStartX = touch.clientX; lookStartY = touch.clientY;
+                }
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+                const touch = e.changedTouches[i];
+                if (touch.identifier === joystickTouchId) {
+                    joystickTouchId = null; moveForward = 0; moveRight = 0; stick.style.transform = `translate(0px, 0px)`;
+                } else if (touch.identifier === lookTouchId) { lookTouchId = null; }
+            }
+        });
+
+        function updateJoystick(clientX, clientY) {
+            let dx = clientX - centerX; let dy = clientY - centerY;
+            const distance = Math.sqrt(dx * dx + dy * dy); const maxRadius = 40;
+            if (distance > maxRadius) { dx = (dx / distance) * maxRadius; dy = (dy / distance) * maxRadius; }
+            stick.style.transform = `translate(${dx}px, ${dy}px)`;
+            moveRight = dx / maxRadius; moveForward = -dy / maxRadius; 
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (!hasKey) keyGroup.rotation.y += 0.02;
+
+            if (monsterActive && monsterModel) {
+                monsterModel.lookAt(camera.position.x, monsterModel.position.y, camera.position.z);
+                const dir = new THREE.Vector3().subVectors(camera.position, monsterModel.position).setY(0).normalize();
+                monsterModel.position.addScaledVector(dir, monsterSpeed);
+
+                const distToPlayer = monsterModel.position.distanceTo(new THREE.Vector3(camera.position.x, 0, camera.position.z));
+                if (distToPlayer < 1.3 && !inCloset) {
+                    monsterActive = false;
+                    alert("Лесное существо поймало тебя...");
+                    location.reload();
+                }
+            }
+
+            if (!inCloset) {
+                let isMoving = moveForward !== 0 || moveRight !== 0;
+                if (isSprinting && stamina > 0 && isMoving) { currentSpeed = baseSpeed * 1.7; stamina -= 0.5; } 
+                else { currentSpeed = baseSpeed; if (stamina < 100) stamina += 0.2; }
+                staminaBar.style.width = stamina + '%';
+
+                camera.rotation.order = "YXZ"; camera.rotation.y = yaw; camera.rotation.x = pitch;
+
+                if (isMoving) {
+                    const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+                    const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+                    camera.position.addScaledVector(forward, moveForward * currentSpeed);
+                    camera.position.addScaledVector(right, moveRight * currentSpeed);
+
+                    let currentSurface = 'grass';
+                    if (camera.position.x >= -6 && camera.position.x <= 6 && camera.position.z >= -14 && camera.position.z <= -2) { currentSurface = 'wood'; }
+                    playFootstep(currentSurface, isSprinting && stamina > 0);
+
+                    let currentBobSpeed = isSprinting && stamina > 0 ? 0.22 : 0.12;
+                    let currentBobAmount = isSprinting && stamina > 0 ? 0.08 : 0.04;
+                    bobTimer += currentBobSpeed; camera.position.y = 1.6 + Math.sin(bobTimer) * currentBobAmount;
+                } else {
+                    bobTimer = 0; camera.position.y = THREE.MathUtils.lerp(camera.position.y, 1.6, 0.1);
+                }
+
+                const distToWardrobe = camera.position.distanceTo(new THREE.Vector3(-3, 1.6, -8.2));
+                const distToKey = camera.position.distanceTo(keyGroup.position);
+                const distToDoor = camera.position.distanceTo(new THREE.Vector3(0, 1.4, -4));
+                const distToDeer = deerModel ? camera.position.distanceTo(deerModel.position) : 999;
+
+                currentTarget = null; actionBtn.style.display = 'none';
+
+                if (distToDeer < 4.0 && deerAlive) {
+                    currentTarget = 'deer'; actionBtn.innerText = "УБИТЬ ОЛЕНЯ";
+                    actionBtn.style.background = "rgba(192, 57, 43, 0.9)"; actionBtn.style.display = 'flex';
+                } else if (distToWardrobe < 1.8) {
+                    currentTarget = 'closet'; actionBtn.innerText = "ЗАЛЕЗТЬ";
+                    actionBtn.style.background = "rgba(230, 126, 34, 0.8)"; actionBtn.style.display = 'flex';
+                } else if (distToKey < 1.5 && !hasKey && !deerAlive) {
+                    currentTarget = 'key'; actionBtn.innerText = "ПОДНЯТЬ КЛЮЧ";
+                    actionBtn.style.background = "rgba(46, 204, 113, 0.8)"; actionBtn.style.display = 'flex';
+                } else if (distToDoor < 2.0 && !doorOpened && !deerAlive) {
+                    currentTarget = 'door'; actionBtn.innerText = hasKey ? "ОТКРЫТЬ ДВЕРЬ" : "ЗАПЕРТО";
+                    actionBtn.style.background = hasKey ? "rgba(46, 204, 113, 0.8)" : "rgba(149, 165, 166, 0.8)";
+                    actionBtn.style.display = 'flex';
+                }
+            } else {
+                camera.rotation.set(0, 0, 0);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth / pixelScale, window.innerHeight / pixelScale, false);
+        });
+    </script>
+</body>
+</html>
